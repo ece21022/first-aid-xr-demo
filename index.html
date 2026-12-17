@@ -1,0 +1,2675 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XR First Aid Simulator — Φωτορεαλιστικός 1st-Person Προσομοιωτής Α' Βοηθειών &amp; ΚΑΡΠΑ</title>
+  <!-- Three.js r128 via reliable CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --navy: #0B2545;
+      --navy-light: #13315C;
+      --blue: #135D96;
+      --blue-hover: #0F4C7C;
+      --teal: #0F766E;
+      --teal-bg: #CCFBF1;
+      --amber: #D97706;
+      --amber-bg: #FEF3C7;
+      --red: #DC2626;
+      --red-bg: #FEE2E2;
+      --bg-grey: #EFF3F8;
+      --card-bg: #FFFFFF;
+      --border: #C5D3E2;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --hud-bg: rgba(11, 37, 69, 0.88);
+      --hud-border: rgba(197, 211, 226, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: Calibri, 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-grey);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* ================= HEADER & NAVIGATION ================= */
+    .app-header {
+      background-color: var(--navy);
+      color: #FFFFFF;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border-bottom: 3px solid var(--blue);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-block h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+    }
+
+    .brand-block p {
+      font-size: 0.82rem;
+      color: #CBD5E1;
+      margin-top: 2px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #E2E8F0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 0.55rem 1.1rem;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+    }
+
+    .nav-btn.active {
+      background: var(--blue);
+      color: #FFFFFF;
+      border-color: #38BDF8;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    /* ================= VIEWS CONTAINER ================= */
+    .view-section {
+      display: none;
+      width: 100%;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    /* ================= CARDS & UTILITIES ================= */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      box-shadow: 0 2px 6px rgba(11, 37, 69, 0.06);
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .badge-teal { background: var(--teal-bg); color: var(--teal); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+    .badge-red { background: var(--red-bg); color: var(--red); }
+    .badge-blue { background: #E0F2FE; color: var(--blue); }
+    .badge-navy { background: var(--navy); color: #FFFFFF; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary { background: var(--blue); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-danger { background: var(--red); color: #FFFFFF; }
+    .btn-danger:hover { background: #B91C1C; }
+    .btn-teal { background: var(--teal); color: #FFFFFF; }
+    .btn-teal:hover { background: #0D645D; }
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #F1F5F9; border-color: var(--blue); }
+
+    /* ================= VIEW 1: BRIEFING & LEVELS ================= */
+    .briefing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .user-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      background: #F8FAFC;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--blue);
+      background: #FFFFFF;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .level-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-top: 4px solid var(--blue);
+    }
+
+    .level-card.level-2 {
+      border-top-color: var(--red);
+    }
+
+    .level-card ul {
+      margin: 0.85rem 0 1.25rem 1.2rem;
+      color: var(--text-muted);
+      font-size: 0.93rem;
+      line-height: 1.55;
+    }
+
+    .protocol-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    .protocol-step {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    .protocol-step .step-num {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+    }
+
+    .protocol-step .step-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 0.2rem;
+    }
+
+    /* ================= VIEW 2: 3D/360 SIMULATOR ================= */
+    #sim-wrapper {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 68px);
+      min-height: 560px;
+      background: #061325;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #sim-canvas-container {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #sim-canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Progressive stress vignette for Level 2 */
+    #stress-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle, transparent 48%, rgba(185, 28, 28, 0.0) 100%);
+      transition: background 0.4s ease;
+      z-index: 10;
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-panel {
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      color: #F8FAFC;
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .tele-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tele-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94A3B8;
+    }
+
+    .tele-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+    }
+
+    .tele-value.timer-warn { color: #FBBF24; }
+    .tele-value.timer-crit { color: #F87171; animation: pulseText 1s infinite; }
+
+    @keyframes pulseText {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #F8FAFC;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .hud-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .hud-btn.active { background: var(--blue); border-color: #38BDF8; }
+
+    /* Objective Banner (Level 1) */
+    #hud-objective {
+      position: absolute;
+      top: 84px;
+      left: 16px;
+      max-width: 440px;
+      z-index: 20;
+    }
+
+    #hud-objective .obj-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #38BDF8;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    #hud-objective .obj-text {
+      font-size: 0.96rem;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* Toast Notification for Errors & Confirmations */
+    #sim-toast {
+      position: absolute;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.65rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      z-index: 35;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      max-width: 90%;
+      text-align: center;
+    }
+
+    #sim-toast.error { background: rgba(220, 38, 38, 0.94); border: 1px solid #FCA5A5; }
+    #sim-toast.success { background: rgba(15, 118, 110, 0.94); border: 1px solid #5EEAD4; }
+    #sim-toast.info { background: rgba(19, 93, 150, 0.94); border: 1px solid #7DD3FC; }
+
+    /* Breathing Observation Overlay (Step 4) */
+    #breathing-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 360px;
+      max-width: 90%;
+      z-index: 25;
+      display: none;
+      text-align: center;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.75rem 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #38BDF8;
+      transition: width 0.1s linear;
+    }
+
+    /* CPR Live Rhythm Overlay (Step 5) */
+    #cpr-overlay {
+      position: absolute;
+      top: 50%;
+      right: 20px;
+      transform: translateY(-50%);
+      width: 330px;
+      max-width: 92vw;
+      z-index: 25;
+      display: none;
+    }
+
+    .bpm-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin: 0.5rem 0;
+    }
+
+    .bpm-number {
+      font-size: 2.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+    }
+
+    .bpm-status {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+    }
+
+    .rhythm-gauge {
+      position: relative;
+      height: 18px;
+      border-radius: 9px;
+      background: linear-gradient(90deg, #DC2626 0%, #DC2626 32%, #0F766E 36%, #0F766E 64%, #D97706 68%, #DC2626 100%);
+      margin: 0.65rem 0 0.35rem;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .rhythm-needle {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 4px;
+      background: #FFFFFF;
+      border-radius: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      box-shadow: 0 0 8px #FFFFFF;
+      transition: left 0.12s ease-out;
+    }
+
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: #CBD5E1;
+      margin-bottom: 0.75rem;
+    }
+
+    .cpr-press-btn {
+      width: 100%;
+      padding: 0.9rem;
+      font-size: 1rem;
+      font-weight: 700;
+      background: var(--blue);
+      color: #FFFFFF;
+      border: 2px solid #38BDF8;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.06s;
+    }
+
+    .cpr-press-btn:active {
+      transform: scale(0.97);
+      background: #0F766E;
+    }
+
+    /* AED Clinical Overlay (Step 6) */
+    #aed-overlay {
+      position: absolute;
+      top: 50%;
+      right: 20px;
+      transform: translateY(-50%);
+      width: 370px;
+      max-width: 94vw;
+      z-index: 26;
+      display: none;
+    }
+
+    .torso-diagram {
+      position: relative;
+      width: 100%;
+      height: 210px;
+      background: #0F172A;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      margin: 0.6rem 0;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    .torso-svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .pad-zone {
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pad-zone:hover {
+      fill: rgba(56, 189, 248, 0.35);
+    }
+
+    #ecg-canvas {
+      width: 100%;
+      height: 70px;
+      background: #020617;
+      border: 1px solid #1E293B;
+      border-radius: 6px;
+      margin: 0.5rem 0;
+      display: block;
+    }
+
+    .aed-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      margin-top: 0.6rem;
+    }
+
+    .shock-flash {
+      animation: shockPulse 0.7s infinite;
+    }
+
+    @keyframes shockPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+      50% { box-shadow: 0 0 18px 4px rgba(220, 38, 38, 0.9); }
+    }
+
+    /* Bottom Tactical Action Dock */
+    .hud-dock {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 96%;
+      z-index: 20;
+    }
+
+    .dock-btn {
+      background: var(--hud-bg);
+      color: #E2E8F0;
+      border: 1px solid rgba(197, 211, 226, 0.3);
+      padding: 0.55rem 0.9rem;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.15s;
+    }
+
+    .dock-btn:hover {
+      background: rgba(19, 93, 150, 0.9);
+      color: #FFFFFF;
+      border-color: #38BDF8;
+    }
+
+    .dock-btn.done {
+      background: rgba(15, 118, 110, 0.85);
+      border-color: #5EEAD4;
+      color: #FFFFFF;
+    }
+
+    /* VR Split-Screen Divider */
+    #vr-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      background: #000000;
+      z-index: 15;
+      display: none;
+      pointer-events: none;
+    }
+
+    /* ================= EVALUATION MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 37, 69, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 200;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.5rem 1.75rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+    }
+
+    .eval-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--bg-grey);
+      padding-bottom: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .eval-score-big {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .eval-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .eval-metric-box {
+      background: var(--bg-grey);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+
+    .eval-metric-box .m-val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .eval-metric-box .m-lbl {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .check-item {
+      font-size: 0.86rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+    }
+
+    .error-log-box {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.86rem;
+      color: #991B1B;
+    }
+
+    /* ================= VIEW 3: HR DASHBOARD ================= */
+    .hr-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .kpi-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--blue);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-card .kpi-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .kpi-card .kpi-val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0.35rem 0;
+    }
+
+    .kpi-card .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--teal);
+      font-weight: 600;
+    }
+
+    .hr-content-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 1.25rem;
+    }
+
+    .dept-bar-row {
+      margin-bottom: 0.9rem;
+    }
+
+    .dept-bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    .dept-bar-track {
+      height: 12px;
+      background: var(--bg-grey);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .dept-bar-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 6px;
+      transition: width 0.4s ease;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th {
+      background: var(--navy);
+      color: #FFFFFF;
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid #E2E8F0;
+      vertical-align: middle;
+    }
+
+    tr.new-record {
+      background: #F0FDF4;
+    }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .hr-content-grid { grid-template-columns: 1fr; }
+      .protocol-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      .briefing-grid, .levels-grid, .user-form-row { grid-template-columns: 1fr; }
+      .protocol-strip { grid-template-columns: repeat(2, 1fr); }
+      .eval-metrics, .checklist-grid { grid-template-columns: 1fr; }
+      #cpr-overlay, #aed-overlay {
+        right: 50%;
+        transform: translate(50%, -50%);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HEADER ================= -->
+  <header class="app-header">
+    <div class="brand-block">
+      <h1>XR First Aid Simulator</h1>
+      <p>Φωτορεαλιστικός 1st-Person Προσομοιωτής Α' Βοηθειών &amp; ΚΑΡΠΑ · WebXR Prototype</p>
+    </div>
+    <nav class="nav-tabs" aria-label="Κύρια πλοήγηση">
+      <button class="nav-btn active" data-view="briefing" onclick="switchView('briefing')">1. Αρχική &amp; Επίπεδα</button>
+      <button class="nav-btn" data-view="simulator" onclick="switchView('simulator')">2. Προσομοιωτής 360° / WebXR</button>
+      <button class="nav-btn" data-view="dashboard" onclick="switchView('dashboard')">3. HR Dashboard (B2B)</button>
+    </nav>
+  </header>
+
+  <!-- ================= VIEW 1: BRIEFING & LEVELS ================= -->
+  <section id="view-briefing" class="view-section active">
+    <div class="container">
+      <div class="briefing-grid">
+        <div class="card">
+          <div class="section-title">Στοιχεία Εκπαιδευόμενου (Άμεση Εκκίνηση Demo)</div>
+          <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.45;">
+            Κάθε ολοκληρωμένη προσομοίωση καταγράφεται αυτόματα στο <strong>HR Dashboard (B2B)</strong> με χρόνο απόκρισης, ακρίβεια πρωτοκόλλου ERC (2025) και ρυθμό συμπιέσεων ΚΑΡΠΑ.
+          </p>
+          <div class="user-form-row">
+            <div class="form-group">
+              <label for="input-user-name">Ονοματεπώνυμο Χρήστη</label>
+              <input type="text" id="input-user-name" class="form-control" value="Εκπαιδευόμενος (Demo)" />
+            </div>
+            <div class="form-group">
+              <label for="input-user-dept">Τμήμα Επιχείρησης</label>
+              <select id="input-user-dept" class="form-control">
+                <option value="Τμήμα Πληροφορικής" selected>Τμήμα Πληροφορικής</option>
+                <option value="Διοίκηση & HR">Διοίκηση &amp; HR</option>
+                <option value="Παραγωγή & Τεχνικό">Παραγωγή &amp; Τεχνικό</option>
+                <option value="Εκπαίδευση & Υποστήριξη">Εκπαίδευση &amp; Υποστήριξη</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Διπλή Πρόσβαση: Browser + WebXR</div>
+          <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 0.75rem;">
+            Ο προσομοιωτής τρέχει απευθείας σε οποιονδήποτε browser χωρίς εγκατάσταση ή εξειδικευμένο εξοπλισμό. Κατά την εκτέλεση μπορείτε να ενεργοποιήσετε τη <strong>Στερεοσκοπική Προεπισκόπηση VR (Split-Screen)</strong> για επίδειξη διπλής συμβατότητας VR &amp; PC.
+          </p>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <span class="badge badge-blue">Πρωτόκολλο ERC 2025</span>
+            <span class="badge badge-teal">Live Μετρητής 100–120 BPM</span>
+            <span class="badge badge-navy">Web Audio API (Χωρίς εξωτερικά αρχεία)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 Difficulty Levels -->
+      <div class="levels-grid">
+        <div class="card level-card">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h2 style="font-size: 1.18rem; color: var(--navy);">Επίπεδο 1 · Τυπική Εκπαίδευση (Γραφείο)</h2>
+              <span class="badge badge-teal">Συνιστάται για Demo</span>
+            </div>
+            <ul>
+              <li>Εμφάνιση τρέχοντος στόχου (Objective Prompt) και διακριτικών 3D στόχων στον χώρο.</li>
+              <li>Χρονικό όριο αντίδρασης: <strong>03:00</strong>.</li>
+              <li>Διαθέσιμος προαιρετικός ηχητικός μετρονόμος <strong>110 BPM</strong> για εκμάθηση ρυθμού ΚΑΡΠΑ.</li>
+              <li>Πλήρης καταγραφή σφαλμάτων ακολουθίας και αναλυτική αναφορά στο τέλος.</li>
+            </ul>
+          </div>
+          <button class="btn btn-primary" onclick="startSimulation(1)">Έναρξη Επιπέδου 1 (Γραφείο)</button>
+        </div>
+
+        <div class="card level-card level-2">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h2 style="font-size: 1.18rem; color: var(--navy);">Επίπεδο 2 · Υψηλή Πίεση / Κρίση</h2>
+              <span class="badge badge-red">Χωρίς Βοηθήματα</span>
+            </div>
+            <ul>
+              <li>Απόκρυψη οδηγιών βήμα-βήμα — ο εκπαιδευόμενος αποφασίζει μόνος του τη σωστή σειρά ERC.</li>
+              <li>Αυστηρότερο χρονικό όριο: <strong>02:00</strong> με προοδευτικό εφέ στρες (vignette) στις άκρες της οθόνης.</li>
+              <li>Ρεαλιστικός ηχητικός καρδιακός παλμός που εντείνεται υπό πίεση χρόνου.</li>
+              <li>Απενεργοποιημένος μετρονόμος ΚΑΡΠΑ — αξιολόγηση καθαρής μυϊκής μνήμης.</li>
+            </ul>
+          </div>
+          <button class="btn btn-danger" onclick="startSimulation(2)">Έναρξη Επιπέδου 2 (Υψηλή Πίεση)</button>
+        </div>
+      </div>
+
+      <!-- 6-Step ERC Protocol Strip -->
+      <div class="card">
+        <div class="section-title">Ακολουθία Αξιολόγησης Πρωτοκόλλου ERC (2025)</div>
+        <div class="protocol-strip">
+          <div class="protocol-step">
+            <div class="step-num">Βήμα 01</div>
+            <div class="step-name">Ασφάλεια Χώρου</div>
+          </div>
+          <div class="protocol-step">
+            <div class="step-num">Βήμα 02</div>
+            <div class="step-name">Έλεγχος Ανταπόκρισης</div>
+          </div>
+          <div class="protocol-step">
+            <div class="step-num">Βήμα 03</div>
+            <div class="step-name">Κλήση 112 &amp; AED</div>
+          </div>
+          <div class="protocol-step">
+            <div class="step-num">Βήμα 04</div>
+            <div class="step-name">Έλεγχος Αναπνοής</div>
+          </div>
+          <div class="protocol-step">
+            <div class="step-num">Βήμα 05</div>
+            <div class="step-name">ΚΑΡΠΑ (30 · 100–120 BPM)</div>
+          </div>
+          <div class="protocol-step">
+            <div class="step-num">Βήμα 06</div>
+            <div class="step-name">Χρήση Απινιδωτή (AED)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VIEW 2: 3D/360° WEBXR SIMULATOR ================= -->
+  <section id="view-simulator" class="view-section">
+    <div id="sim-wrapper">
+      <div id="sim-canvas-container"></div>
+      <div id="vr-divider"></div>
+      <div id="stress-vignette"></div>
+
+      <!-- Top Tactical HUD -->
+      <div class="hud-top">
+        <div class="hud-panel hud-telemetry">
+          <div class="tele-item">
+            <span class="tele-label">Επίπεδο</span>
+            <span class="tele-value" id="hud-level">ΕΠΙΠΕΔΟ 1</span>
+          </div>
+          <div class="tele-item">
+            <span class="tele-label">Υπόλοιπο Χρόνου</span>
+            <span class="tele-value" id="hud-timer">03:00</span>
+          </div>
+          <div class="tele-item">
+            <span class="tele-label">Πρόοδος ERC</span>
+            <span class="tele-value" id="hud-step">Βήμα 1 / 6</span>
+          </div>
+          <div class="tele-item" id="hud-112-box" style="display: none;">
+            <span class="tele-label">Κλήση 112 (ΕΚΑΒ)</span>
+            <span class="tele-value" style="color: #5EEAD4;" id="hud-112-timer">ΕΝΕΡΓΗ 00:00</span>
+          </div>
+          <div class="tele-item">
+            <span class="tele-label">Σφάλματα</span>
+            <span class="tele-value" id="hud-errors">0</span>
+          </div>
+        </div>
+
+        <div class="hud-panel hud-controls">
+          <button class="hud-btn" id="btn-vr-toggle" onclick="toggleVRMode()">Προεπισκόπηση VR (Split-Screen)</button>
+          <button class="hud-btn" id="btn-mute-toggle" onclick="toggleMute()">Ήχος: Ενεργός</button>
+          <button class="hud-btn" onclick="resetCurrentSimulation()">Επανεκκίνηση</button>
+        </div>
+      </div>
+
+      <!-- Objective Prompt (Visible in Level 1) -->
+      <div id="hud-objective" class="hud-panel">
+        <div class="obj-tag">Τρέχων Στόχος · Περιστροφή 360° με σύρσιμο ποντικιού</div>
+        <div class="obj-text" id="hud-objective-text">
+          Σαρώστε τον χώρο για κινδύνους και απομονώστε το πολύπριζο / καλώδιο δίπλα στο θύμα.
+        </div>
+      </div>
+
+      <!-- Toast Message -->
+      <div id="sim-toast"></div>
+
+      <!-- Step 4: Breathing Check Overlay -->
+      <div id="breathing-overlay" class="hud-panel">
+        <div style="font-size: 0.78rem; color: #38BDF8; font-weight: 700; text-transform: uppercase;">Έλεγχος Αναπνοής (Έκταση Κεφαλής — Ανύψωση Πηγουνιού)</div>
+        <div style="font-size: 1rem; font-weight: 600; margin-top: 4px;" id="breathing-status-text">Παρατήρηση θώρακα για φυσιολογική αναπνοή...</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="breathing-progress"></div>
+        </div>
+        <div style="font-size: 0.82rem; color: #CBD5E1;" id="breathing-sub">0.0 / 5.0 δευτερόλεπτα</div>
+      </div>
+
+      <!-- Step 5: Live CPR Rhythm Overlay -->
+      <div id="cpr-overlay" class="hud-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.78rem; color: #38BDF8; font-weight: 700; text-transform: uppercase;">ΚΑΡΠΑ · Live Μετρητής Ρυθμού</span>
+          <span style="font-size: 0.92rem; font-weight: 700;" id="cpr-counter">0 / 30</span>
+        </div>
+
+        <div class="bpm-display">
+          <div>
+            <span class="bpm-number" id="cpr-bpm-val">---</span>
+            <span style="font-size: 0.85rem; color: #94A3B8;">BPM</span>
+          </div>
+          <span class="bpm-status" id="cpr-bpm-status" style="background: rgba(255,255,255,0.12);">Αναμονή...</span>
+        </div>
+
+        <div class="rhythm-gauge">
+          <div class="rhythm-needle" id="cpr-needle"></div>
+        </div>
+        <div class="gauge-labels">
+          <span>&lt;100 Αργά</span>
+          <span style="color: #5EEAD4; font-weight: 700;">100–120 Ιδανικό</span>
+          <span>&gt;120 Γρήγορα</span>
+        </div>
+
+        <button class="cpr-press-btn" id="btn-cpr-compress" onmousedown="registerCompression()" ontouchstart="event.preventDefault(); registerCompression();">
+          ΘΩΡΑΚΙΚΗ ΣΥΜΠΙΕΣΗ (SPACEBAR / ΚΛΙΚ)
+        </button>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.65rem;">
+          <span style="font-size: 0.78rem; color: #CBD5E1;" id="cpr-avg-label">Μέσος ρυθμός: -- BPM</span>
+          <button class="hud-btn" id="btn-metronome" onclick="toggleMetronome()">Μετρονόμος 110 BPM: OFF</button>
+        </div>
+      </div>
+
+      <!-- Step 6: AED Clinical Overlay -->
+      <div id="aed-overlay" class="hud-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.78rem; color: #5EEAD4; font-weight: 700; text-transform: uppercase;">Αυτόματος Εξωτερικός Απινιδωτής (AED)</span>
+          <span style="font-size: 0.78rem; color: #CBD5E1;" id="aed-pad-count">Ηλεκτρόδια: 0 / 2</span>
+        </div>
+        <div style="font-size: 0.85rem; color: #E2E8F0; margin-top: 4px;" id="aed-instruction">
+          Κάντε κλικ στα 2 σωστά ανατομικά σημεία του θώρακα για τοποθέτηση των ηλεκτροδίων.
+        </div>
+
+        <!-- Clinical Anatomical Chest Diagram -->
+        <div class="torso-diagram" id="aed-torso-box" onclick="handleTorsoWrongClick(event)">
+          <svg class="torso-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+            <!-- Subtle clinical silhouette of human upper torso -->
+            <path d="M125,18 C145,12 175,12 195,18 L208,35 L258,52 C272,58 280,72 280,92 L285,195 L35,195 L40,92 C40,72 48,58 62,52 L112,35 Z"
+                  fill="#1E293B" stroke="#475569" stroke-width="2" />
+            <!-- Clavicles & Sternum reference lines -->
+            <line x1="160" y1="44" x2="160" y2="148" stroke="#334155" stroke-width="2" stroke-dasharray="4 3" />
+            <path d="M95,52 Q128,44 160,50 Q192,44 225,52" fill="none" stroke="#475569" stroke-width="1.5" />
+            <text x="160" y="34" fill="#94A3B8" font-size="10" text-anchor="middle">ΑΝΩ ΘΩΡΑΚΑΣ (ΠΡΟΣΘΙΑ ΟΨΗ)</text>
+
+            <!-- Target Zone A: Victim's Right Upper Chest (viewer's left) -->
+            <rect id="pad-zone-a" class="pad-zone" x="78" y="62" width="54" height="44" rx="6"
+                  fill="rgba(56, 189, 248, 0.16)" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="4 2"
+                  onclick="placeAEDPad(event, 'A')" />
+            <text x="105" y="81" fill="#E0F2FE" font-size="9" font-weight="700" text-anchor="middle" pointer-events="none">ΔΕΞΙΟΣ</text>
+            <text x="105" y="93" fill="#E0F2FE" font-size="9" font-weight="700" text-anchor="middle" pointer-events="none">ΑΝΩ ΘΩΡΑΚΑΣ</text>
+
+            <!-- Target Zone B: Victim's Left Lateral Chest (viewer's right) -->
+            <rect id="pad-zone-b" class="pad-zone" x="198" y="122" width="56" height="44" rx="6"
+                  fill="rgba(56, 189, 248, 0.16)" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="4 2"
+                  onclick="placeAEDPad(event, 'B')" />
+            <text x="226" y="141" fill="#E0F2FE" font-size="9" font-weight="700" text-anchor="middle" pointer-events="none">ΑΡΙΣΤΕΡΗ</text>
+            <text x="226" y="153" fill="#E0F2FE" font-size="9" font-weight="700" text-anchor="middle" pointer-events="none">ΠΛΑΓΙΑ ΧΩΡΑ</text>
+          </svg>
+        </div>
+
+        <!-- Live ECG Canvas -->
+        <canvas id="ecg-canvas" width="330" height="70"></canvas>
+        <div style="font-size: 0.82rem; font-weight: 700; text-align: center; color: #FBBF24;" id="aed-ecg-status">
+          Αναμονή τοποθέτησης ηλεκτροδίων...
+        </div>
+
+        <div class="aed-btn-row">
+          <button class="btn btn-outline" id="btn-aed-clear" disabled onclick="handleAEDClear()" style="font-size: 0.84rem; padding: 0.55rem;">
+            1. Απομάκρυνση Όλων (CLEAR)
+          </button>
+          <button class="btn btn-danger" id="btn-aed-shock" disabled onclick="handleAEDShock()" style="font-size: 0.84rem; padding: 0.55rem;">
+            2. ΧΟΡΗΓΗΣΗ ΣΟΚ (SHOCK)
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Tactical Action Dock -->
+      <div class="hud-dock">
+        <button class="dock-btn" id="dock-1" onclick="attemptStep(1)">1. Ασφάλεια Χώρου</button>
+        <button class="dock-btn" id="dock-2" onclick="attemptStep(2)">2. Έλεγχος Ανταπόκρισης</button>
+        <button class="dock-btn" id="dock-3" onclick="attemptStep(3)">3. Κλήση 112 &amp; AED</button>
+        <button class="dock-btn" id="dock-4" onclick="attemptStep(4)">4. Έλεγχος Αναπνοής</button>
+        <button class="dock-btn" id="dock-5" onclick="attemptStep(5)">5. Έναρξη ΚΑΡΠΑ</button>
+        <button class="dock-btn" id="dock-6" onclick="attemptStep(6)">6. Χρήση AED</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VIEW 3: LIVE B2B HR DASHBOARD ================= -->
+  <section id="view-dashboard" class="view-section">
+    <div class="container">
+      <div class="hr-top-bar">
+        <div>
+          <h2 style="font-size: 1.4rem; color: var(--navy);">Εταιρικό HR Dashboard · Ετοιμότητα Α' Βοηθειών (B2B)</h2>
+          <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 2px;">
+            Συγκεντρωτική παρακολούθηση εκπαίδευσης προσωπικού βάσει πρωτοκόλλου ERC (2025) και κύκλου επανάληψης 90 ημερών.
+          </p>
+        </div>
+        <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+          <span class="badge badge-teal" style="padding: 0.4rem 0.8rem;">GDPR Compliant · RBAC · EU Cloud</span>
+          <button class="btn btn-primary" onclick="exportCSV()">Εξαγωγή Αναφοράς CSV</button>
+          <button class="btn btn-outline" onclick="resetDemoData()">Επαναφορά Demo Δεδομένων</button>
+        </div>
+      </div>
+
+      <!-- 4 Uniform KPI Cards on One Aligned Row -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Ενεργοί Εκπαιδευμένοι Χρήστες</div>
+          <div class="kpi-val" id="kpi-total-users">0</div>
+          <div class="kpi-sub">Καταγεγραμμένες αξιολογήσεις</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Ποσοστό Επιτυχίας ERC (Στόχος &gt;80%)</div>
+          <div class="kpi-val" id="kpi-pass-rate">0%</div>
+          <div class="kpi-sub" id="kpi-pass-sub">Συμμόρφωση KPI 2</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Μέσος Ρυθμός ΚΑΡΠΑ &amp; Χρόνος</div>
+          <div class="kpi-val" id="kpi-avg-bpm">0 BPM</div>
+          <div class="kpi-sub" id="kpi-avg-time">Μέσος χρόνος: 00:00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">90-Day Refresher Status</div>
+          <div class="kpi-val" id="kpi-refresher">0%</div>
+          <div class="kpi-sub">Επίκαιρη ετοιμότητα (3–6 μήνες)</div>
+        </div>
+      </div>
+
+      <div class="hr-content-grid">
+        <!-- Department Readiness Bar Chart -->
+        <div class="card">
+          <div class="section-title">Ετοιμότητα ανά Τμήμα</div>
+          <div id="dept-bars-container" style="margin-top: 1rem;"></div>
+        </div>
+
+        <!-- Employee Readiness Table -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem;">
+            <div class="section-title" style="margin-bottom: 0;">Αναλυτικός Πίνακας Προσωπικού</div>
+            <select id="hr-dept-filter" class="form-control" style="width: auto; min-width: 210px;" onchange="renderDashboard()">
+              <option value="ALL">Όλα τα Τμήματα</option>
+              <option value="Τμήμα Πληροφορικής">Τμήμα Πληροφορικής</option>
+              <option value="Διοίκηση & HR">Διοίκηση &amp; HR</option>
+              <option value="Παραγωγή & Τεχνικό">Παραγωγή &amp; Τεχνικό</option>
+              <option value="Εκπαίδευση & Υποστήριξη">Εκπαίδευση &amp; Υποστήριξη</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Εργαζόμενος</th>
+                  <th>Τμήμα</th>
+                  <th>Επίπεδο</th>
+                  <th>Σκορ</th>
+                  <th>Μέσο BPM</th>
+                  <th>Κατάσταση ERC</th>
+                  <th>Επανάληψη 90 ημ.</th>
+                </tr>
+              </thead>
+              <tbody id="hr-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= EVALUATION REPORT MODAL ================= -->
+  <div id="eval-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="eval-header">
+        <div>
+          <span class="badge badge-blue" id="eval-level-badge">ΕΠΙΠΕΔΟ 1</span>
+          <h2 style="font-size: 1.35rem; color: var(--navy); margin-top: 4px;">Κλινική Αναφορά Αξιολόγησης</h2>
+          <p style="font-size: 0.86rem; color: var(--text-muted);" id="eval-user-info"></p>
+        </div>
+        <div style="text-align: right;">
+          <div class="eval-score-big" id="eval-total-score">0%</div>
+          <span class="badge" id="eval-pass-badge">ΕΠΙΤΥΧΙΑ</span>
+        </div>
+      </div>
+
+      <div class="eval-metrics">
+        <div class="eval-metric-box">
+          <div class="m-val" id="eval-time">00:00</div>
+          <div class="m-lbl">Συνολικός Χρόνος</div>
+        </div>
+        <div class="eval-metric-box">
+          <div class="m-val" id="eval-bpm">0 BPM</div>
+          <div class="m-lbl" id="eval-bpm-acc">Ακρίβεια 100–120: 0%</div>
+        </div>
+        <div class="eval-metric-box">
+          <div class="m-val" id="eval-erc-acc">0%</div>
+          <div class="m-lbl">Ακρίβεια Πρωτοκόλλου ERC</div>
+        </div>
+      </div>
+
+      <div style="font-size: 0.9rem; font-weight: 700; color: var(--navy); margin-bottom: 0.45rem;">Έλεγχος Βημάτων ERC (2025)</div>
+      <div class="checklist-grid" id="eval-checklist"></div>
+
+      <div id="eval-errors-container" class="error-log-box" style="display: none;"></div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
+        <button class="btn btn-outline" onclick="closeEvalAndRetry()">Νέα Προσπάθεια / Επίπεδο 2</button>
+        <button class="btn btn-primary" onclick="closeEvalAndGoDashboard()">Προβολή στο HR Dashboard (B2B)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= APPLICATION JAVASCRIPT ================= -->
+  <script>
+    /*************************************************************************
+     * 1. GLOBAL STATE & STORAGE (HR DASHBOARD DATA)
+     *************************************************************************/
+    const STORAGE_KEY = 'xr_first_aid_hr_records_v1';
+
+    const SEED_RECORDS = [
+      { id: 's1', name: 'Νίκος Παπαδόπουλος', dept: 'Τμήμα Πληροφορικής', level: 1, score: 94, avgBpm: 112, timeSec: 78, status: 'Επιτυχία', refresher: 'Επίκαιρο', isNew: false },
+      { id: 's2', name: 'Μαρία Κωνσταντίνου', dept: 'Διοίκηση & HR', level: 1, score: 89, avgBpm: 108, timeSec: 84, status: 'Επιτυχία', refresher: 'Επίκαιρο', isNew: false },
+      { id: 's3', name: 'Γιώργος Αντωνίου', dept: 'Παραγωγή & Τεχνικό', level: 2, score: 86, avgBpm: 116, timeSec: 71, status: 'Επιτυχία', refresher: 'Επίκαιρο', isNew: false },
+      { id: 's4', name: 'Ελένη Δημητρίου', dept: 'Εκπαίδευση & Υποστήριξη', level: 1, score: 92, avgBpm: 105, timeSec: 89, status: 'Επιτυχία', refresher: 'Επίκαιρο', isNew: false },
+      { id: 's5', name: 'Κώστας Βλάχος', dept: 'Παραγωγή & Τεχνικό', level: 2, score: 74, avgBpm: 94, timeSec: 108, status: 'Επανάληψη', refresher: 'Εκκρεμεί', isNew: false },
+      { id: 's6', name: 'Αικατερίνη Σπύρου', dept: 'Διοίκηση & HR', level: 1, score: 96, avgBpm: 110, timeSec: 74, status: 'Επιτυχία', refresher: 'Επίκαιρο', isNew: false },
+      { id: 's7', name: 'Δημήτρης Οικονόμου', dept: 'Τμήμα Πληροφορικής', level: 2, score: 82, avgBpm: 118, timeSec: 82, status: 'Επιτυχία', refresher: 'Επίκαιρο', isNew: false },
+      { id: 's8', name: 'Σοφία Γεωργίου', dept: 'Εκπαίδευση & Υποστήριξη', level: 1, score: 88, avgBpm: 104, timeSec: 91, status: 'Επιτυχία', refresher: 'Επίκαιρο', isNew: false },
+      { id: 's9', name: 'Αλέξανδρος Μάρκου', dept: 'Παραγωγή & Τεχνικό', level: 1, score: 77, avgBpm: 126, timeSec: 95, status: 'Επανάληψη', refresher: 'Εκκρεμεί', isNew: false },
+      { id: 's10', name: 'Χριστίνα Λάμπρου', dept: 'Τμήμα Πληροφορικής', level: 1, score: 91, avgBpm: 111, timeSec: 80, status: 'Επιτυχία', refresher: 'Επίκαιρο', isNew: false }
+    ];
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_RECORDS));
+          return [...SEED_RECORDS];
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return [...SEED_RECORDS];
+      }
+    }
+
+    function saveRecord(rec) {
+      const records = loadRecords().map(r => ({ ...r, isNew: false }));
+      records.unshift(rec);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) { /* ignore quota errors */ }
+    }
+
+    function resetDemoData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_RECORDS));
+      } catch (e) {}
+      renderDashboard();
+    }
+
+    /*************************************************************************
+     * 2. WEB AUDIO API PROCEDURAL SOUND ENGINE (ZERO EXTERNAL MP3S)
+     *************************************************************************/
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      ambientOsc: null,
+      ambientGain: null,
+      metronomeInterval: null,
+      heartbeatInterval: null,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      startAmbient() {
+        this.init();
+        if (!this.ctx || this.ambientOsc) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 58; // subtle office HVAC hum
+          gain.gain.value = this.muted ? 0 : 0.015;
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          this.ambientOsc = osc;
+          this.ambientGain = gain;
+        } catch (e) {}
+      },
+
+      stopAmbient() {
+        if (this.ambientOsc) {
+          try { this.ambientOsc.stop(); } catch (e) {}
+          this.ambientOsc = null;
+          this.ambientGain = null;
+        }
+      },
+
+      setMuted(m) {
+        this.muted = m;
+        if (this.ambientGain && this.ctx) {
+          this.ambientGain.gain.setValueAtTime(m ? 0 : 0.015, this.ctx.currentTime);
+        }
+      },
+
+      playTone(freq, duration, type = 'sine', volume = 0.12) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+
+      playCPRThump() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      },
+
+      playErrorBeep() {
+        this.playTone(220, 0.18, 'sawtooth', 0.12);
+        setTimeout(() => this.playTone(180, 0.22, 'sawtooth', 0.12), 140);
+      },
+
+      playSuccessChime() {
+        this.playTone(587, 0.12, 'sine', 0.1);
+        setTimeout(() => this.playTone(880, 0.2, 'sine', 0.1), 100);
+      },
+
+      playAEDBeep() {
+        this.playTone(1040, 0.12, 'square', 0.06);
+      },
+
+      playShockDischarge() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(1600, now + 0.25);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      },
+
+      playAmbulanceSiren() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < 4; i++) {
+          const t = now + i * 0.65;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, t);
+          osc.frequency.setValueAtTime(520, t + 0.32);
+          gain.gain.setValueAtTime(0.05, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.64);
+        }
+      },
+
+      playHeartbeat() {
+        if (this.muted) return;
+        this.playTone(62, 0.08, 'sine', 0.2);
+        setTimeout(() => this.playTone(54, 0.1, 'sine', 0.16), 140);
+      },
+
+      startMetronome() {
+        this.stopMetronome();
+        // 110 BPM = 545.45 ms per beat
+        this.metronomeInterval = setInterval(() => {
+          this.playTone(920, 0.04, 'sine', 0.08);
+        }, 545);
+      },
+
+      stopMetronome() {
+        if (this.metronomeInterval) {
+          clearInterval(this.metronomeInterval);
+          this.metronomeInterval = null;
+        }
+      },
+
+      startStressHeartbeat() {
+        this.stopStressHeartbeat();
+        this.heartbeatInterval = setInterval(() => {
+          if (simState.active && simState.level === 2) {
+            this.playHeartbeat();
+          }
+        }, 900);
+      },
+
+      stopStressHeartbeat() {
+        if (this.heartbeatInterval) {
+          clearInterval(this.heartbeatInterval);
+          this.heartbeatInterval = null;
+        }
+      }
+    };
+
+    /*************************************************************************
+     * 3. VIEW NAVIGATION
+     *************************************************************************/
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+      document.getElementById('view-' + viewName).classList.add('active');
+      const btn = document.querySelector(`.nav-btn[data-view="${viewName}"]`);
+      if (btn) btn.classList.add('active');
+
+      if (viewName === 'simulator') {
+        if (!threeInitDone) initThreeScene();
+        onWindowResize();
+        if (!simState.active && !simState.completed) {
+          startSimulation(simState.level || 1);
+        }
+      } else {
+        SoundEngine.stopMetronome();
+        SoundEngine.stopStressHeartbeat();
+      }
+
+      if (viewName === 'dashboard') {
+        renderDashboard();
+      }
+    }
+
+    /*************************************************************************
+     * 4. THREE.JS 3D / 360° CORPORATE WORKPLACE SCENE
+     *************************************************************************/
+    let threeInitDone = false;
+    let scene, camera, renderer, animFrameId;
+    let camYaw = 0, camPitch = -0.18;
+    let targetCamPos = new THREE.Vector3(0, 1.62, 2.2);
+    let currentCamPos = new THREE.Vector3(0, 1.62, 2.2);
+    let targetLookYaw = 0, targetLookPitch = -0.18;
+    let isDragging = false, prevMouseX = 0, prevMouseY = 0;
+    let vrSplitScreen = false;
+    let cprDipOffset = 0;
+
+    // Interactive 3D Objects & Hotspots
+    let interactables = [];
+    let hazardGroup, victimChestMesh, aedCabinetGroup, phoneMesh;
+    let hotspotRings = {};
+    const raycaster = new THREE.Raycaster();
+    const mouseNDC = new THREE.Vector2();
+
+    function createTileTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, 0, 128, 128);
+      ctx.strokeRect(128, 0, 128, 128);
+      ctx.strokeRect(0, 128, 128, 128);
+      ctx.strokeRect(128, 128, 128, 128);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      return tex;
+    }
+
+    function createHotspotRing(colorHex, stepNum) {
+      const geo = new THREE.RingGeometry(0.11, 0.16, 32);
+      const mat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85
+      });
+      const ring = new THREE.Mesh(geo, mat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.userData = { step: stepNum };
+      hotspotRings[stepNum] = ring;
+      return ring;
+    }
+
+    function initThreeScene() {
+      const container = document.getElementById('sim-canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0B1524);
+      scene.fog = new THREE.Fog(0x0B1524, 6, 16);
+
+      camera = new THREE.PerspectiveCamera(68, container.clientWidth / container.clientHeight, 0.1, 40);
+      camera.rotation.order = 'YXZ';
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      // Lighting — Clinical Overhead Office LEDs
+      const hemi = new THREE.HemisphereLight(0xE2E8F0, 0x1E293B, 0.65);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xFFFFFF, 0.75);
+      dirLight.position.set(2.5, 4.5, 2.5);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      scene.add(dirLight);
+
+      const coolSpot = new THREE.PointLight(0xBAE6FD, 0.6, 10);
+      coolSpot.position.set(0, 3.1, 0);
+      scene.add(coolSpot);
+
+      // Floor (Dark Slate Tiles)
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: createTileTexture(),
+        roughness: 0.55,
+        metalness: 0.15
+      });
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Ceiling & Overhead LED Panels
+      const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.9 })
+      );
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.y = 3.3;
+      scene.add(ceiling);
+
+      const ledMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: 0xE0F2FE, emissiveIntensity: 0.9 });
+      [-1.8, 1.8].forEach(x => {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.55), ledMat);
+        panel.position.set(x, 3.27, 0);
+        scene.add(panel);
+      });
+
+      // Walls & Glass Partition
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xDDE5EE, roughness: 0.85 });
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 3.3, 0.15), wallMat);
+      backWall.position.set(0, 1.65, -3.5);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.3, 10), wallMat);
+      leftWall.position.set(-4.2, 1.65, 0);
+      scene.add(leftWall);
+
+      // Right Glass Partition Wall
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x93C5FD,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.1,
+        metalness: 0.3
+      });
+      const glassWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.1, 9), glassMat);
+      glassWall.position.set(4.0, 1.55, 0);
+      scene.add(glassWall);
+
+      // Corporate Desk & Dual Monitors
+      const deskMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.95), deskMat);
+      deskTop.position.set(-1.6, 0.76, -2.2);
+      deskTop.castShadow = true;
+      deskTop.receiveShadow = true;
+      scene.add(deskTop);
+
+      const monitorMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, emissive: 0x0C4A6E, emissiveIntensity: 0.35 });
+      [-2.0, -1.2].forEach(mx => {
+        const mon = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.04), monitorMat);
+        mon.position.set(mx, 1.05, -2.45);
+        scene.add(mon);
+      });
+
+      // Smartphone on Desk (Step 3 Interactable)
+      phoneMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.02, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0x0F172A, emissive: 0x38BDF8, emissiveIntensity: 0.4 })
+      );
+      phoneMesh.position.set(-0.85, 0.81, -1.9);
+      phoneMesh.userData = { step: 3 };
+      scene.add(phoneMesh);
+      interactables.push(phoneMesh);
+
+      const ring3 = createHotspotRing(0x38BDF8, 3);
+      ring3.position.set(-0.85, 0.82, -1.9);
+      scene.add(ring3);
+
+      // Office Chair Knocked Slightly Askew
+      const chairGroup = new THREE.Group();
+      const chairMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.7 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.5), chairMat);
+      seat.position.y = 0.46;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.08), chairMat);
+      back.position.set(0, 0.75, -0.22);
+      chairGroup.add(seat, back);
+      chairGroup.position.set(-1.5, 0, -1.1);
+      chairGroup.rotation.set(0, 0.65, 0.28);
+      scene.add(chairGroup);
+
+      // Wall-Mounted Green & White AED Cabinet (Step 6 / Visual Anchor)
+      aedCabinetGroup = new THREE.Group();
+      const cabBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.52, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.3 })
+      );
+      const cabTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.14, 0.19),
+        new THREE.MeshStandardMaterial({ color: 0x0F766E, emissive: 0x0F766E, emissiveIntensity: 0.25 })
+      );
+      cabTrim.position.y = 0.16;
+      aedCabinetGroup.add(cabBody, cabTrim);
+      aedCabinetGroup.position.set(1.8, 1.55, -3.38);
+      cabBody.userData = { step: 6 };
+      cabTrim.userData = { step: 6 };
+      scene.add(aedCabinetGroup);
+      interactables.push(cabBody, cabTrim);
+
+      // Clinical Stylized Human Figure Lying Supine on Floor (Serious Medical Simulation Look)
+      const victimGroup = new THREE.Group();
+      const suitMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.75 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.8 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xD6B49C, roughness: 0.65 });
+
+      // Torso / Chest (Interactive for Step 2, 4, 5, 6)
+      victimChestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.58), suitMat);
+      victimChestMesh.position.set(0, 0.12, 0);
+      victimChestMesh.castShadow = true;
+      victimChestMesh.userData = { step: 'victim' };
+      victimGroup.add(victimChestMesh);
+      interactables.push(victimChestMesh);
+
+      const shirtV = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.23, 0.25), shirtMat);
+      shirtV.position.set(0, 0.12, -0.14);
+      victimGroup.add(shirtV);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 24), skinMat);
+      head.position.set(0, 0.13, -0.43);
+      head.castShadow = true;
+      head.userData = { step: 'victim' };
+      victimGroup.add(head);
+      interactables.push(head);
+
+      // Arms
+      [-0.3, 0.3].forEach(ax => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.62, 16), suitMat);
+        arm.rotation.x = Math.PI / 2;
+        arm.position.set(ax, 0.08, 0.04);
+        victimGroup.add(arm);
+      });
+
+      // Legs
+      [-0.12, 0.12].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.85, 16), suitMat);
+        leg.rotation.x = Math.PI / 2;
+        leg.position.set(lx, 0.09, 0.72);
+        victimGroup.add(leg);
+      });
+
+      victimGroup.position.set(0.1, 0, -0.2);
+      scene.add(victimGroup);
+
+      // Victim Hotspot Ring (Steps 2, 4, 5)
+      const ringVictim = createHotspotRing(0x38BDF8, 2);
+      ringVictim.position.set(0.1, 0.25, -0.2);
+      scene.add(ringVictim);
+
+      // Electrical Power Strip & Spilled Coffee Hazard Near Victim (Step 1)
+      hazardGroup = new THREE.Group();
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.04, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0xF8FAFC, emissive: 0xDC2626, emissiveIntensity: 0.35 })
+      );
+      strip.position.set(0, 0.02, 0);
+      strip.userData = { step: 1 };
+
+      const spill = new THREE.Mesh(
+        new THREE.CircleGeometry(0.24, 24),
+        new THREE.MeshStandardMaterial({ color: 0x451A03, roughness: 0.15, metalness: 0.2 })
+      );
+      spill.rotation.x = -Math.PI / 2;
+      spill.position.set(0.14, 0.008, 0.06);
+      spill.userData = { step: 1 };
+
+      hazardGroup.add(strip, spill);
+      hazardGroup.position.set(0.85, 0, 0.15);
+      scene.add(hazardGroup);
+      interactables.push(strip, spill);
+
+      const ring1 = createHotspotRing(0xF59E0B, 1);
+      ring1.position.set(0.85, 0.02, 0.15);
+      scene.add(ring1);
+
+      // Mouse / Touch Drag & Click Raycasting
+      const domEl = renderer.domElement;
+      domEl.addEventListener('mousedown', e => {
+        isDragging = true;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+      window.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevMouseX;
+        const dy = e.clientY - prevMouseY;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+        targetLookYaw -= dx * 0.0045;
+        targetLookPitch = Math.max(-1.35, Math.min(0.65, targetLookPitch - dy * 0.004));
+      });
+
+      // Touch drag support
+      domEl.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevMouseX = e.touches[0].clientX;
+          prevMouseY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      domEl.addEventListener('touchend', () => { isDragging = false; });
+      domEl.addEventListener('touchmove', e => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - prevMouseX;
+        const dy = e.touches[0].clientY - prevMouseY;
+        prevMouseX = e.touches[0].clientX;
+        prevMouseY = e.touches[0].clientY;
+        targetLookYaw -= dx * 0.005;
+        targetLookPitch = Math.max(-1.35, Math.min(0.65, targetLookPitch - dy * 0.0045));
+      }, { passive: true });
+
+      // Click on 3D Objects
+      domEl.addEventListener('click', e => {
+        if (!simState.active) return;
+        const rect = domEl.getBoundingClientRect();
+        mouseNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouseNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouseNDC, camera);
+        const hits = raycaster.intersectObjects(interactables, false);
+        if (hits.length > 0) {
+          const tag = hits[0].object.userData.step;
+          if (tag === 'victim') {
+            if (simState.step === 5) {
+              registerCompression();
+            } else {
+              attemptStep(simState.step === 4 ? 4 : 2);
+            }
+          } else if (typeof tag === 'number') {
+            attemptStep(tag);
+          }
+        }
+      });
+
+      // Keyboard controls (Spacebar for CPR, Arrows for 360° look)
+      window.addEventListener('keydown', e => {
+        if (!simState.active) return;
+        if (e.code === 'Space' && simState.step === 5) {
+          e.preventDefault();
+          registerCompression();
+        } else if (e.code === 'ArrowLeft') {
+          targetLookYaw += 0.12;
+        } else if (e.code === 'ArrowRight') {
+          targetLookYaw -= 0.12;
+        } else if (e.code === 'ArrowUp') {
+          targetLookPitch = Math.min(0.65, targetLookPitch + 0.08);
+        } else if (e.code === 'ArrowDown') {
+          targetLookPitch = Math.max(-1.35, targetLookPitch - 0.08);
+        }
+      });
+
+      window.addEventListener('resize', onWindowResize);
+      threeInitDone = true;
+      animateThree();
+    }
+
+    function onWindowResize() {
+      if (!renderer || !camera) return;
+      const container = document.getElementById('sim-canvas-container');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || (window.innerHeight - 68);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function animateThree() {
+      animFrameId = requestAnimationFrame(animateThree);
+      if (!renderer || !scene || !camera) return;
+
+      // Smooth camera position & rotation lerp
+      currentCamPos.lerp(targetCamPos, 0.08);
+      camYaw += (targetLookYaw - camYaw) * 0.12;
+      camPitch += (targetLookPitch - camPitch) * 0.12;
+
+      // Subtle CPR vertical compression dip
+      cprDipOffset += (0 - cprDipOffset) * 0.22;
+      if (victimChestMesh) {
+        victimChestMesh.scale.y = 1 - cprDipOffset * 1.4;
+      }
+
+      camera.position.set(currentCamPos.x, currentCamPos.y - cprDipOffset * 0.18, currentCamPos.z);
+      camera.rotation.y = camYaw;
+      camera.rotation.x = camPitch;
+
+      // Subtle pulse on hotspot rings (visible in Level 1)
+      const pulse = 1 + Math.sin(Date.now() * 0.005) * 0.12;
+      Object.values(hotspotRings).forEach(r => {
+        if (r.visible) r.scale.set(pulse, pulse, 1);
+      });
+
+      // Render standard or Stereoscopic VR Split-Screen
+      const w = renderer.domElement.clientWidth;
+      const h = renderer.domElement.clientHeight;
+      if (vrSplitScreen) {
+        renderer.setScissorTest(true);
+        const halfW = Math.floor(w / 2);
+        camera.aspect = halfW / h;
+        camera.updateProjectionMatrix();
+
+        // Left Eye
+        camera.position.x -= 0.032;
+        renderer.setScissor(0, 0, halfW, h);
+        renderer.setViewport(0, 0, halfW, h);
+        renderer.render(scene, camera);
+
+        // Right Eye
+        camera.position.x += 0.064;
+        renderer.setScissor(halfW, 0, halfW, h);
+        renderer.setViewport(halfW, 0, halfW, h);
+        renderer.render(scene, camera);
+
+        camera.position.x -= 0.032;
+        renderer.setScissorTest(false);
+      } else {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setViewport(0, 0, w, h);
+        renderer.render(scene, camera);
+      }
+    }
+
+    function toggleVRMode() {
+      vrSplitScreen = !vrSplitScreen;
+      const btn = document.getElementById('btn-vr-toggle');
+      const div = document.getElementById('vr-divider');
+      btn.classList.toggle('active', vrSplitScreen);
+      div.style.display = vrSplitScreen ? 'block' : 'none';
+      if (vrSplitScreen) {
+        const xrSupport = ('xr' in navigator) ? 'WebXR API ανιχνεύθηκε' : 'Λειτουργία Laptop Split-Screen';
+        showToast(`Ενεργοποιήθηκε Στερεοσκοπική Προεπισκόπηση VR (${xrSupport})`, 'info');
+      }
+    }
+
+    function toggleMute() {
+      SoundEngine.setMuted(!SoundEngine.muted);
+      document.getElementById('btn-mute-toggle').textContent = SoundEngine.muted ? 'Ήχος: Σίγαση' : 'Ήχος: Ενεργός';
+    }
+
+    /*************************************************************************
+     * 5. ERC 2025 6-STEP PROTOCOL STATE MACHINE
+     *************************************************************************/
+    const STEP_OBJECTIVES = {
+      1: 'Σαρώστε τον χώρο (360°) και απομονώστε το πολύπριζο / καλώδιο δίπλα στο θύμα.',
+      2: 'Ελέγξτε ανταπόκριση του θύματος (κούνημα ώμων & φωνητική κλήση).',
+      3: 'Καλέστε το 112 (ΕΚΑΒ) από το τηλέφωνο και ζητήστε τον απινιδωτή (AED).',
+      4: 'Εκτελέστε έλεγχο φυσιολογικής αναπνοής (5 δευτερόλεπτα παρατήρησης θώρακα).',
+      5: 'Εκτελέστε 30 θωρακικές συμπιέσεις ΚΑΡΠΑ με σταθερό ρυθμό 100–120 BPM (Spacebar ή Κλικ).',
+      6: 'Τοποθετήστε τα 2 ηλεκτρόδια AED, πατήστε CLEAR και χορηγήστε απινίδωση (SHOCK).'
+    };
+
+    const STEP_NAMES = [
+      '1. Έλεγχος Ασφάλειας Χώρου',
+      '2. Έλεγχος Ανταπόκρισης',
+      '3. Κλήση 112 & Αίτημα AED',
+      '4. Έλεγχος Αναπνοής',
+      '5. ΚΑΡΠΑ (30 · 100–120 BPM)',
+      '6. Χρήση Απινιδωτή (AED)'
+    ];
+
+    let simState = {
+      active: false,
+      completed: false,
+      level: 1,
+      step: 1,
+      timeLimit: 180,
+      timeLeft: 180,
+      elapsedSec: 0,
+      call112Sec: 0,
+      call112Active: false,
+      errors: [],
+      // CPR metrics
+      cprCount: 0,
+      cprTimestamps: [],
+      cprBpmReadings: [],
+      cprInZoneCount: 0,
+      metronomeOn: false,
+      // AED state
+      padAPlaced: false,
+      padBPlaced: false,
+      aedAnalyzed: false,
+      aedClearPressed: false,
+      aedShockDelivered: false
+    };
+
+    let mainTimerInterval = null;
+    let breathingInterval = null;
+    let ecgAnimId = null;
+    let ecgMode = 'flat'; // 'flat' | 'vfib' | 'sinus'
+    let toastTimeout = null;
+
+    function clearAllIntervals() {
+      if (mainTimerInterval) { clearInterval(mainTimerInterval); mainTimerInterval = null; }
+      if (breathingInterval) { clearInterval(breathingInterval); breathingInterval = null; }
+      if (ecgAnimId) { cancelAnimationFrame(ecgAnimId); ecgAnimId = null; }
+      SoundEngine.stopMetronome();
+      SoundEngine.stopStressHeartbeat();
+    }
+
+    function startSimulation(level) {
+      clearAllIntervals();
+      switchView('simulator');
+      SoundEngine.startAmbient();
+
+      simState = {
+        active: true,
+        completed: false,
+        level: level,
+        step: 1,
+        timeLimit: level === 1 ? 180 : 120,
+        timeLeft: level === 1 ? 180 : 120,
+        elapsedSec: 0,
+        call112Sec: 0,
+        call112Active: false,
+        errors: [],
+        cprCount: 0,
+        cprTimestamps: [],
+        cprBpmReadings: [],
+        cprInZoneCount: 0,
+        metronomeOn: false,
+        padAPlaced: false,
+        padBPlaced: false,
+        aedAnalyzed: false,
+        aedClearPressed: false,
+        aedShockDelivered: false
+      };
+
+      // Reset Camera to Standing 360° Scan
+      targetCamPos.set(0, 1.62, 2.2);
+      targetLookYaw = 0;
+      targetLookPitch = -0.22;
+
+      // Reset 3D Hazard visibility
+      if (hazardGroup) hazardGroup.visible = true;
+
+      // Reset UI Overlays
+      document.getElementById('hud-level').textContent = level === 1 ? 'ΕΠΙΠΕΔΟ 1 (ΤΥΠΙΚΟ)' : 'ΕΠΙΠΕΔΟ 2 (ΚΡΙΣΗ)';
+      document.getElementById('hud-errors').textContent = '0';
+      document.getElementById('hud-112-box').style.display = 'none';
+      document.getElementById('breathing-overlay').style.display = 'none';
+      document.getElementById('cpr-overlay').style.display = 'none';
+      document.getElementById('aed-overlay').style.display = 'none';
+      document.getElementById('stress-vignette').style.background = 'radial-gradient(circle, transparent 48%, rgba(185, 28, 28, 0) 100%)';
+
+      // Level 1 vs Level 2 Objective & Hotspots
+      document.getElementById('hud-objective').style.display = level === 1 ? 'block' : 'none';
+      document.getElementById('btn-metronome').style.display = level === 1 ? 'inline-block' : 'none';
+      document.getElementById('btn-metronome').textContent = 'Μετρονόμος 110 BPM: OFF';
+
+      // Reset AED UI
+      document.getElementById('pad-zone-a').setAttribute('fill', 'rgba(56, 189, 248, 0.16)');
+      document.getElementById('pad-zone-b').setAttribute('fill', 'rgba(56, 189, 248, 0.16)');
+      document.getElementById('aed-pad-count').textContent = 'Ηλεκτρόδια: 0 / 2';
+      document.getElementById('aed-instruction').textContent = 'Κάντε κλικ στα 2 σωστά ανατομικά σημεία του θώρακα για τοποθέτηση των ηλεκτροδίων.';
+      document.getElementById('aed-ecg-status').textContent = 'Αναμονή τοποθέτησης ηλεκτροδίων...';
+      document.getElementById('aed-ecg-status').style.color = '#FBBF24';
+      document.getElementById('btn-aed-clear').disabled = true;
+      document.getElementById('btn-aed-shock').disabled = true;
+      document.getElementById('btn-aed-shock').classList.remove('shock-flash');
+      ecgMode = 'flat';
+
+      // Reset CPR UI
+      document.getElementById('cpr-counter').textContent = '0 / 30';
+      document.getElementById('cpr-bpm-val').textContent = '---';
+      document.getElementById('cpr-bpm-status').textContent = 'Αναμονή...';
+      document.getElementById('cpr-avg-label').textContent = 'Μέσος ρυθμός: -- BPM';
+      document.getElementById('cpr-needle').style.left = '50%';
+
+      // Reset Dock Buttons
+      for (let i = 1; i <= 6; i++) {
+        document.getElementById('dock-' + i).classList.remove('done');
+      }
+
+      updateStepUI();
+      if (level === 2) SoundEngine.startStressHeartbeat();
+
+      // Main 1-second simulation timer
+      mainTimerInterval = setInterval(() => {
+        if (!simState.active) return;
+        simState.elapsedSec++;
+        simState.timeLeft = Math.max(0, simState.timeLeft - 1);
+        updateTimerHUD();
+
+        if (simState.call112Active) {
+          simState.call112Sec++;
+          document.getElementById('hud-112-timer').textContent = 'ΕΝΕΡΓΗ ' + formatTime(simState.call112Sec);
+        }
+
+        // Progressive stress vignette in Level 2
+        if (simState.level === 2) {
+          const ratio = 1 - (simState.timeLeft / simState.timeLimit);
+          const alpha = Math.min(0.65, ratio * 0.72);
+          document.getElementById('stress-vignette').style.background =
+            `radial-gradient(circle, transparent 42%, rgba(153, 27, 27, ${alpha.toFixed(2)}) 100%)`;
+        }
+
+        if (simState.timeLeft <= 0) {
+          logError('Λήξη χρονικού ορίου προσομοίωσης.');
+          finishSimulation();
+        }
+      }, 1000);
+    }
+
+    function resetCurrentSimulation() {
+      startSimulation(simState.level || 1);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerHUD() {
+      const el = document.getElementById('hud-timer');
+      el.textContent = formatTime(simState.timeLeft);
+      el.classList.remove('timer-warn', 'timer-crit');
+      if (simState.timeLeft <= 30) el.classList.add('timer-crit');
+      else if (simState.timeLeft <= 60) el.classList.add('timer-warn');
+    }
+
+    function updateStepUI() {
+      document.getElementById('hud-step').textContent = `Βήμα ${simState.step} / 6`;
+      document.getElementById('hud-objective-text').textContent = STEP_OBJECTIVES[simState.step] || '';
+      updateTimerHUD();
+
+      // Update 3D hotspot visibility (only in Level 1)
+      Object.entries(hotspotRings).forEach(([stepKey, ring]) => {
+        const s = Number(stepKey);
+        if (simState.level === 2) {
+          ring.visible = false;
+        } else {
+          ring.visible = (s === simState.step) || (s === 2 && (simState.step === 2 || simState.step === 4));
+        }
+      });
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('sim-toast');
+      el.textContent = msg;
+      el.className = type;
+      el.style.display = 'block';
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function logError(reason) {
+      simState.errors.push(reason);
+      document.getElementById('hud-errors').textContent = String(simState.errors.length);
+      SoundEngine.playErrorBeep();
+      showToast('ΣΦΑΛΜΑ ΠΡΩΤΟΚΟΛΛΟΥ: ' + reason, 'error');
+    }
+
+    function attemptStep(requestedStep) {
+      if (!simState.active) return;
+
+      // Strict ERC 2025 Order Enforcement
+      if (requestedStep < simState.step) {
+        showToast('Αυτό το βήμα έχει ήδη ολοκληρωθεί.', 'info');
+        return;
+      }
+
+      if (requestedStep > simState.step) {
+        const msgs = {
+          2: 'Ελέγξτε πρώτα την ασφάλεια του χώρου (απομάκρυνση κινδύνου) πριν πλησιάσετε το θύμα.',
+          3: 'Ελέγξτε πρώτα ασφάλεια και ανταπόκριση πριν καλέσετε το 112.',
+          4: 'Απαιτείται πρώτα κλήση στο 112 και έλεγχος ανταπόκρισης.',
+          5: 'Μην ξεκινάτε ΚΑΡΠΑ πριν ολοκληρώσετε έλεγχο ασφάλειας, ανταπόκρισης, κλήση 112 και έλεγχο αναπνοής.',
+          6: 'Εκτελέστε πρώτα 30 θωρακικές συμπιέσεις ΚΑΡΠΑ (ή ολοκληρώστε τα προηγούμενα βήματα) πριν τον AED.'
+        };
+        logError(msgs[requestedStep] || 'Λάθος σειρά ενεργειών ERC.');
+        return;
+      }
+
+      // Execute Valid Current Step
+      if (requestedStep === 1) {
+        if (hazardGroup) hazardGroup.visible = false;
+        document.getElementById('dock-1').classList.add('done');
+        SoundEngine.playSuccessChime();
+        showToast('Ο χώρος είναι ασφαλής — το ηλεκτρικό καλώδιο απομονώθηκε.', 'success');
+        simState.step = 2;
+        // Kneel beside victim
+        targetCamPos.set(0.85, 0.88, 0.35);
+        targetLookYaw = 0.72;
+        targetLookPitch = -0.55;
+        updateStepUI();
+      } else if (requestedStep === 2) {
+        document.getElementById('dock-2').classList.add('done');
+        SoundEngine.playSuccessChime();
+        showToast('Το θύμα ΔΕΝ ανταποκρίνεται σε φωνητική κλήση και κούνημα ώμων.', 'info');
+        simState.step = 3;
+        updateStepUI();
+      } else if (requestedStep === 3) {
+        document.getElementById('dock-3').classList.add('done');
+        simState.call112Active = true;
+        document.getElementById('hud-112-box').style.display = 'flex';
+        SoundEngine.playSuccessChime();
+        showToast('Κλήση 112 ενεργή (ΕΚΑΒ καθ\' οδόν) · Συνάδελφος φέρνει τον απινιδωτή AED.', 'success');
+        simState.step = 4;
+        updateStepUI();
+      } else if (requestedStep === 4) {
+        startBreathingCheck();
+      } else if (requestedStep === 5) {
+        enterCPRMode();
+      } else if (requestedStep === 6) {
+        enterAEDMode();
+      }
+    }
+
+    /* ---------- STEP 4: BREATHING CHECK (5 SECONDS) ---------- */
+    function startBreathingCheck() {
+      if (breathingInterval) return;
+      targetCamPos.set(0.55, 0.62, -0.45);
+      targetLookYaw = 1.25;
+      targetLookPitch = -0.65;
+
+      const overlay = document.getElementById('breathing-overlay');
+      const bar = document.getElementById('breathing-progress');
+      const sub = document.getElementById('breathing-sub');
+      overlay.style.display = 'block';
+
+      let elapsedMs = 0;
+      const totalMs = 5000;
+      breathingInterval = setInterval(() => {
+        elapsedMs += 100;
+        const pct = Math.min(100, (elapsedMs / totalMs) * 100);
+        bar.style.width = pct + '%';
+        sub.textContent = `${(elapsedMs / 1000).toFixed(1)} / 5.0 δευτερόλεπτα`;
+
+        if (elapsedMs >= totalMs) {
+          clearInterval(breathingInterval);
+          breathingInterval = null;
+          overlay.style.display = 'none';
+          document.getElementById('dock-4').classList.add('done');
+          SoundEngine.playSuccessChime();
+          showToast('Επιβεβαιώθηκε απουσία φυσιολογικής αναπνοής — Ξεκινήστε άμεσα ΚΑΡΠΑ!', 'info');
+          simState.step = 5;
+          updateStepUI();
+          enterCPRMode();
+        }
+      }, 100);
+    }
+
+    /* ---------- STEP 5: CPR (30 COMPRESSIONS @ 100-120 BPM) ---------- */
+    function enterCPRMode() {
+      // Top-down 1st-person POV directly above victim's chest
+      targetCamPos.set(0.1, 0.95, -0.05);
+      targetLookYaw = 0;
+      targetLookPitch = -1.32;
+      document.getElementById('cpr-overlay').style.display = 'block';
+    }
+
+    function toggleMetronome() {
+      if (simState.level === 2) return;
+      simState.metronomeOn = !simState.metronomeOn;
+      const btn = document.getElementById('btn-metronome');
+      if (simState.metronomeOn) {
+        SoundEngine.startMetronome();
+        btn.textContent = 'Μετρονόμος 110 BPM: ON';
+        btn.classList.add('active');
+      } else {
+        SoundEngine.stopMetronome();
+        btn.textContent = 'Μετρονόμος 110 BPM: OFF';
+        btn.classList.remove('active');
+      }
+    }
+
+    function registerCompression() {
+      if (!simState.active || simState.step !== 5) return;
+
+      const now = performance.now();
+      simState.cprCount++;
+      cprDipOffset = 0.22; // visual camera & chest push
+      SoundEngine.playCPRThump();
+
+      if (simState.cprTimestamps.length > 0) {
+        const last = simState.cprTimestamps[simState.cprTimestamps.length - 1];
+        const deltaMs = now - last;
+        if (deltaMs > 180 && deltaMs < 2500) {
+          const instBpm = Math.round(60000 / deltaMs);
+          simState.cprBpmReadings.push(instBpm);
+          if (instBpm >= 100 && instBpm <= 120) {
+            simState.cprInZoneCount++;
+          }
+
+          // Rolling average of last 4 compressions for smooth live readout
+          const recent = simState.cprBpmReadings.slice(-4);
+          const rollingBpm = Math.round(recent.reduce((a, b) => a + b, 0) / recent.length);
+          const overallAvg = Math.round(simState.cprBpmReadings.reduce((a, b) => a + b, 0) / simState.cprBpmReadings.length);
+
+          document.getElementById('cpr-bpm-val').textContent = String(rollingBpm);
+          document.getElementById('cpr-avg-label').textContent = `Μέσος ρυθμός: ${overallAvg} BPM`;
+
+          // Map 60..160 BPM to 0%..100% needle position
+          const pct = Math.max(4, Math.min(96, ((rollingBpm - 60) / 100) * 100));
+          document.getElementById('cpr-needle').style.left = pct + '%';
+
+          const statusEl = document.getElementById('cpr-bpm-status');
+          if (rollingBpm < 100) {
+            statusEl.textContent = 'Πολύ αργά (<100)';
+            statusEl.style.background = 'rgba(220, 38, 38, 0.85)';
+          } else if (rollingBpm > 120) {
+            statusEl.textContent = 'Πολύ γρήγορα (>120)';
+            statusEl.style.background = 'rgba(217, 119, 6, 0.85)';
+          } else {
+            statusEl.textContent = 'Ιδανικός ρυθμός ERC';
+            statusEl.style.background = 'rgba(15, 118, 110, 0.9)';
+          }
+        }
+      }
+      simState.cprTimestamps.push(now);
+      document.getElementById('cpr-counter').textContent = `${simState.cprCount} / 30`;
+
+      if (simState.cprCount >= 30) {
+        SoundEngine.stopMetronome();
+        document.getElementById('cpr-overlay').style.display = 'none';
+        document.getElementById('dock-5').classList.add('done');
+        SoundEngine.playSuccessChime();
+        showToast('Ολοκληρώθηκαν 30 συμπιέσεις! Ο απινιδωτής (AED) έφτασε — τοποθετήστε τα ηλεκτρόδια.', 'success');
+        simState.step = 6;
+        updateStepUI();
+        enterAEDMode();
+      }
+    }
+
+    /* ---------- STEP 6: AED PLACEMENT, ECG ANALYSIS & SAFE SHOCK ---------- */
+    function enterAEDMode() {
+      document.getElementById('aed-overlay').style.display = 'block';
+      startECGLoop();
+    }
+
+    function placeAEDPad(event, padId) {
+      event.stopPropagation();
+      if (!simState.active || simState.step !== 6) return;
+
+      if (padId === 'A' && !simState.padAPlaced) {
+        simState.padAPlaced = true;
+        document.getElementById('pad-zone-a').setAttribute('fill', 'rgba(15, 118, 110, 0.75)');
+        SoundEngine.playAEDBeep();
+      } else if (padId === 'B' && !simState.padBPlaced) {
+        simState.padBPlaced = true;
+        document.getElementById('pad-zone-b').setAttribute('fill', 'rgba(15, 118, 110, 0.75)');
+        SoundEngine.playAEDBeep();
+      }
+
+      const count = (simState.padAPlaced ? 1 : 0) + (simState.padBPlaced ? 1 : 0);
+      document.getElementById('aed-pad-count').textContent = `Ηλεκτρόδια: ${count} / 2`;
+
+      if (count === 2 && !simState.aedAnalyzed) {
+        runAEDAnalysis();
+      }
+    }
+
+    function handleTorsoWrongClick(event) {
+      if (!simState.active || simState.step !== 6 || simState.aedAnalyzed) return;
+      logError('Λάθος ανατομικό σημείο ηλεκτροδίου AED. Τοποθετήστε κάτω από τη δεξιά κλείδα και στην αριστερή πλάγια χώρα.');
+    }
+
+    function runAEDAnalysis() {
+      ecgMode = 'vfib';
+      const statusEl = document.getElementById('aed-ecg-status');
+      statusEl.textContent = 'ΑΝΑΛΥΣΗ ΚΑΡΔΙΑΚΟΥ ΡΥΘΜΟΥ — ΜΗΝ ΑΓΓΙΖΕΤΕ ΤΟ ΘΥΜΑ...';
+      statusEl.style.color = '#38BDF8';
+      SoundEngine.playAEDBeep();
+      setTimeout(() => SoundEngine.playAEDBeep(), 900);
+      setTimeout(() => SoundEngine.playAEDBeep(), 1800);
+
+      setTimeout(() => {
+        if (!simState.active) return;
+        simState.aedAnalyzed = true;
+        statusEl.textContent = 'ΚΟΙΛΙΑΚΗ ΜΑΡΜΑΡΥΓΗ — ΣΥΝΙΣΤΑΤΑΙ ΑΠΙΝΙΔΩΣΗ (SHOCK)';
+        statusEl.style.color = '#F87171';
+        document.getElementById('aed-instruction').textContent =
+          'Βεβαιωθείτε ότι κανείς δεν αγγίζει το θύμα (πατήστε CLEAR) και στη συνέχεια χορηγήστε ΣΟΚ.';
+        document.getElementById('btn-aed-clear').disabled = false;
+        document.getElementById('btn-aed-shock').disabled = false;
+        document.getElementById('btn-aed-shock').classList.add('shock-flash');
+      }, 3000);
+    }
+
+    function handleAEDClear() {
+      if (!simState.aedAnalyzed) return;
+      simState.aedClearPressed = true;
+      const btn = document.getElementById('btn-aed-clear');
+      btn.classList.remove('btn-outline');
+      btn.classList.add('btn-teal');
+      btn.textContent = '✓ Όλοι Απομακρύνθηκαν (CLEAR)';
+      SoundEngine.playSuccessChime();
+      showToast('Ασφαλής απομάκρυνση επιβεβαιώθηκε — Μπορείτε να χορηγήσετε ΣΟΚ.', 'success');
+    }
+
+    function handleAEDShock() {
+      if (!simState.aedAnalyzed || simState.aedShockDelivered) return;
+      if (!simState.aedClearPressed) {
+        logError('ΚΡΙΣΙΜΟ ΣΦΑΛΜΑ ΑΣΦΑΛΕΙΑΣ: Χορήγηση απινίδωσης (SHOCK) χωρίς προηγούμενη απομάκρυνση όλων (CLEAR).');
+        return;
+      }
+
+      simState.aedShockDelivered = true;
+      SoundEngine.playShockDischarge();
+      ecgMode = 'sinus';
+      document.getElementById('btn-aed-shock').classList.remove('shock-flash');
+      document.getElementById('btn-aed-shock').disabled = true;
+      document.getElementById('aed-ecg-status').textContent = 'ΑΠΙΝΙΔΩΣΗ ΕΠΙΤΥΧΗΣ — ΕΠΑΝΑΦΟΡΑ ΦΛΕΒΟΚΟΜΒΙΚΟΥ ΡΥΘΜΟΥ · ΑΦΙΞΗ ΕΚΑΒ';
+      document.getElementById('aed-ecg-status').style.color = '#5EEAD4';
+      document.getElementById('dock-6').classList.add('done');
+
+      SoundEngine.playAmbulanceSiren();
+      setTimeout(() => finishSimulation(), 2200);
+    }
+
+    /* ---------- LIVE HTML5 CANVAS ECG WAVEFORM ---------- */
+    function startECGLoop() {
+      const canvas = document.getElementById('ecg-canvas');
+      const ctx = canvas.getContext('2d');
+      let phase = 0;
+
+      function drawECG() {
+        ecgAnimId = requestAnimationFrame(drawECG);
+        const w = canvas.width;
+        const h = canvas.height;
+        const mid = h / 2;
+
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle medical grid
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.7)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 22) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = ecgMode === 'vfib' ? '#EF4444' : (ecgMode === 'sinus' ? '#10B981' : '#64748B');
+
+        for (let x = 0; x < w; x++) {
+          let y = mid;
+          const t = (x + phase) * 0.08;
+          if (ecgMode === 'vfib') {
+            y = mid + Math.sin(t * 2.3) * 14 + Math.sin(t * 5.7) * 8 + Math.cos(t * 3.1) * 5;
+          } else if (ecgMode === 'sinus') {
+            const cycle = (x + phase) % 75;
+            if (cycle > 10 && cycle < 18) y = mid - 5; // P wave
+            else if (cycle >= 22 && cycle < 25) y = mid + 6; // Q
+            else if (cycle >= 25 && cycle < 29) y = mid - 26; // R spike
+            else if (cycle >= 29 && cycle < 33) y = mid + 9; // S
+            else if (cycle >= 42 && cycle < 54) y = mid - 7; // T wave
+          }
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        phase += 2.2;
+      }
+      drawECG();
+    }
+
+    /*************************************************************************
+     * 6. POST-SCENARIO CLINICAL EVALUATION REPORT
+     *************************************************************************/
+    function finishSimulation() {
+      simState.active = false;
+      simState.completed = true;
+      clearAllIntervals();
+      SoundEngine.stopAmbient();
+
+      const avgBpm = simState.cprBpmReadings.length > 0
+        ? Math.round(simState.cprBpmReadings.reduce((a, b) => a + b, 0) / simState.cprBpmReadings.length)
+        : 0;
+
+      const bpmAccuracy = simState.cprBpmReadings.length > 0
+        ? Math.round((simState.cprInZoneCount / simState.cprBpmReadings.length) * 100)
+        : 0;
+
+      const completedSteps = simState.aedShockDelivered ? 6 : (simState.step - 1);
+      const baseProtocolScore = Math.round((completedSteps / 6) * 100);
+      const protocolAccuracy = Math.max(0, baseProtocolScore - simState.errors.length * 10);
+
+      // Weighted Total Readiness Score (60% ERC Protocol + 40% CPR Rhythm)
+      const totalScore = Math.max(0, Math.min(100, Math.round(protocolAccuracy * 0.6 + bpmAccuracy * 0.4)));
+      const passed = totalScore >= 80 && simState.aedShockDelivered;
+
+      const userName = (document.getElementById('input-user-name').value || 'Εκπαιδευόμενος (Demo)').trim();
+      const userDept = document.getElementById('input-user-dept').value || 'Τμήμα Πληροφορικής';
+
+      // Save to localStorage for live B2B HR Dashboard
+      saveRecord({
+        id: 'run_' + Date.now(),
+        name: userName,
+        dept: userDept,
+        level: simState.level,
+        score: totalScore,
+        avgBpm: avgBpm || 110,
+        timeSec: simState.elapsedSec,
+        status: passed ? 'Επιτυχία' : 'Επανάληψη',
+        refresher: passed ? 'Επίκαιρο' : 'Εκκρεμεί',
+        isNew: true
+      });
+
+      // Populate Modal
+      document.getElementById('eval-level-badge').textContent = `ΕΠΙΠΕΔΟ ${simState.level}`;
+      document.getElementById('eval-user-info').textContent = `${userName} · ${userDept}`;
+      document.getElementById('eval-total-score').textContent = `${totalScore}%`;
+
+      const passBadge = document.getElementById('eval-pass-badge');
+      passBadge.textContent = passed ? 'ΕΠΙΤΥΧΙΑ (KPI ≥ 80%)' : 'ΑΠΑΙΤΕΙΤΑΙ ΕΠΑΝΑΛΗΨΗ (<80%)';
+      passBadge.className = 'badge ' + (passed ? 'badge-teal' : 'badge-red');
+
+      document.getElementById('eval-time').textContent = formatTime(simState.elapsedSec);
+      document.getElementById('eval-bpm').textContent = avgBpm ? `${avgBpm} BPM` : '-- BPM';
+      document.getElementById('eval-bpm-acc').textContent = `Ακρίβεια 100–120: ${bpmAccuracy}%`;
+      document.getElementById('eval-erc-acc').textContent = `${protocolAccuracy}%`;
+
+      // Checklist
+      const checklistEl = document.getElementById('eval-checklist');
+      checklistEl.innerHTML = STEP_NAMES.map((label, idx) => {
+        const done = (idx + 1) <= completedSteps;
+        return `<div class="check-item" style="border-left: 4px solid ${done ? '#0F766E' : '#DC2626'};">
+          ${done ? '✓' : '✕'} ${label}
+        </div>`;
+      }).join('');
+
+      // Errors Log
+      const errBox = document.getElementById('eval-errors-container');
+      if (simState.errors.length > 0) {
+        errBox.style.display = 'block';
+        errBox.innerHTML = `<strong>Καταγεγραμμένα Σφάλματα (${simState.errors.length}):</strong><ul style="margin: 0.4rem 0 0 1.2rem;">` +
+          simState.errors.map(e => `<li>${e}</li>`).join('') + '</ul>';
+      } else {
+        errBox.style.display = 'none';
+      }
+
+      document.getElementById('eval-modal').classList.add('open');
+    }
+
+    function closeEvalAndGoDashboard() {
+      document.getElementById('eval-modal').classList.remove('open');
+      switchView('dashboard');
+    }
+
+    function closeEvalAndRetry() {
+      document.getElementById('eval-modal').classList.remove('open');
+      startSimulation(simState.level === 1 ? 2 : 1);
+    }
+
+    /*************************************************************************
+     * 7. LIVE B2B HR ANALYTICS DASHBOARD & CSV EXPORT
+     *************************************************************************/
+    function renderDashboard() {
+      const allRecords = loadRecords();
+      const filterDept = document.getElementById('hr-dept-filter').value;
+      const filtered = filterDept === 'ALL' ? allRecords : allRecords.filter(r => r.dept === filterDept);
+
+      // Compute KPIs across all records
+      const total = allRecords.length;
+      const passedCount = allRecords.filter(r => r.score >= 80).length;
+      const passRate = total ? Math.round((passedCount / total) * 100) : 0;
+      const avgBpm = total ? Math.round(allRecords.reduce((s, r) => s + r.avgBpm, 0) / total) : 0;
+      const avgTime = total ? Math.round(allRecords.reduce((s, r) => s + r.timeSec, 0) / total) : 0;
+      const refresherOk = total ? Math.round((allRecords.filter(r => r.refresher === 'Επίκαιρο').length / total) * 100) : 0;
+
+      document.getElementById('kpi-total-users').textContent = String(total);
+      document.getElementById('kpi-pass-rate').textContent = `${passRate}%`;
+      document.getElementById('kpi-pass-sub').textContent = passRate >= 80 ? '✓ Εντός στόχου KPI (>80%)' : 'Κάτω από στόχο KPI (80%)';
+      document.getElementById('kpi-avg-bpm').textContent = `${avgBpm} BPM`;
+      document.getElementById('kpi-avg-time').textContent = `Μέσος χρόνος: ${formatTime(avgTime)}`;
+      document.getElementById('kpi-refresher').textContent = `${refresherOk}%`;
+
+      // Department Readiness Bars
+      const depts = ['Τμήμα Πληροφορικής', 'Διοίκηση & HR', 'Παραγωγή & Τεχνικό', 'Εκπαίδευση & Υποστήριξη'];
+      const barsEl = document.getElementById('dept-bars-container');
+      barsEl.innerHTML = depts.map(d => {
+        const list = allRecords.filter(r => r.dept === d);
+        const avg = list.length ? Math.round(list.reduce((s, r) => s + r.score, 0) / list.length) : 0;
+        const barColor = avg >= 80 ? '#0F766E' : '#D97706';
+        return `<div class="dept-bar-row">
+          <div class="dept-bar-header">
+            <span>${d} (${list.length})</span>
+            <span style="color: ${barColor};">${avg}%</span>
+          </div>
+          <div class="dept-bar-track">
+            <div class="dept-bar-fill" style="width: ${avg}%; background: ${barColor};"></div>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Employee Readiness Table
+      const tbody = document.getElementById('hr-table-body');
+      tbody.innerHTML = filtered.map(r => {
+        const statusBadge = r.status === 'Επιτυχία'
+          ? '<span class="badge badge-teal">Επιτυχία</span>'
+          : '<span class="badge badge-red">Επανάληψη</span>';
+        const refBadge = r.refresher === 'Επίκαιρο'
+          ? '<span class="badge badge-blue">Επίκαιρο</span>'
+          : '<span class="badge badge-amber">Εκκρεμεί</span>';
+        const newTag = r.isNew ? ' <span class="badge badge-teal" style="margin-left:4px;">ΝΕΑ ΚΑΤΑΓΡΑΦΗ</span>' : '';
+        return `<tr class="${r.isNew ? 'new-record' : ''}">
+          <td><strong>${r.name}</strong>${newTag}</td>
+          <td>${r.dept}</td>
+          <td>Επίπεδο ${r.level}</td>
+          <td><strong>${r.score}%</strong></td>
+          <td>${r.avgBpm} BPM</td>
+          <td>${statusBadge}</td>
+          <td>${refBadge}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function exportCSV() {
+      const records = loadRecords();
+      const headers = ['Εργαζόμενος', 'Τμήμα', 'Επίπεδο', 'Σκορ (%)', 'Μέσο BPM', 'Χρόνος (δευτ.)', 'Κατάσταση ERC', 'Επανάληψη 90 ημ.'];
+      const rows = records.map(r => [
+        `"${r.name}"`, `"${r.dept}"`, r.level, r.score, r.avgBpm, r.timeSec, `"${r.status}"`, `"${r.refresher}"`
+      ].join(','));
+
+      // UTF-8 BOM for proper Greek character display in Microsoft Excel
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'HR_FirstAid_Readiness_Report.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Initialize Dashboard Data on Load
+    window.onload = function () {
+      loadRecords();
+      renderDashboard();
+    };
+  </script>
+</body>
+</html>
